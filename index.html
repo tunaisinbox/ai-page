@@ -57,15 +57,7 @@ textarea{min-height:70px;resize:vertical}
 </div>
 <script>
 /* ===== API層：中継先を変えるならここだけ触る ===== */
-const API_CONFIG = {
-  chatPath: '/chat',
-  timeoutMs: 120000,
-  extraHeaders: {
-    'ngrok-skip-browser-warning': '1'
-    // 認証キーを使う場合（直結テスト時など）は下を有効化（本番はWorkers側に持たせるのが安全）
-    // 'X-AI-Key': 'your-secret-key'
-  }
-};
+const API_CONFIG = { chatPath: '/chat', timeoutMs: 120000, extraHeaders: { 'ngrok-skip-browser-warning':'1' } };
 async function callChatApi(baseUrl, payload) {
   const url = baseUrl.replace(/\/+$/, '') + API_CONFIG.chatPath;
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), API_CONFIG.timeoutMs);
@@ -110,17 +102,17 @@ const worldPack = c => ({ character:{ name:c.name, persona:c.persona, world:c.wo
 function parseLore(t) { return t.split('\n').map(l => l.split('|')).filter(p => p.length > 1 && p[1].trim()).map(p => ({ keywords:p[0].split(/[,、]/).map(s => s.trim()).filter(Boolean), content:p.slice(1).join('|').trim() })); }
 const loreText = c => (c.lorebook || []).map(l => l.keywords.join(',') + ' | ' + l.content).join('\n');
 /* ===== 画面 ===== */
-function nav() {
+function renderNav() {
   const t = [['home','ホーム','home'],['chats','チャット','chat'],['create','','plus'],['friends','友達','friend'],['me','プロフィール','user']];
   $('#nav').style.display = V.n === 'chat' ? 'none' : 'flex';
   $('#nav').innerHTML = t.map(([k,l,i]) => `<button data-go="${k}" class="${k==='create'?'plus':V.n===k?'on':''}">${icon[i]}${l}</button>`).join('');
 }
-function top() {
+function renderTop() {
   const el = $('#top'); el.style.display = V.n === 'home' ? 'flex' : 'none';
   el.innerHTML = `<button class="menu" data-a="drawer">${$('#drawer').classList.contains('open') ? icon.close : icon.menu}</button><span class="sp"></span>
   <button data-a="filter">${icon.filter}</button><button data-a="search">${icon.search}</button><button data-a="reload">${icon.reload}</button><button data-a="bell">${icon.bell}</button><button data-go="me">${icon.user}</button>`;
 }
-function drawer() {
+function renderDrawer() {
   $('#drawer').innerHTML = `<h2>メニュー</h2><button data-go="home">ホーム</button><button data-go="chats">チャット履歴</button><button data-go="create">キャラを作る</button><button data-go="me">設定・インポート</button>`;
 }
 function card(c) {
@@ -129,7 +121,7 @@ function card(c) {
   <div class="in"><b>${esc(c.name)}</b><small>${esc(c.detail || '詳細なし')}</small><div class="st"><span>${icon.heart} ${c.likes || 0}</span><span>${icon.cmt} ${n}</span></div></div></button>`;
 }
 function render() {
-  nav(); top(); drawer();
+  renderNav(); renderTop(); renderDrawer();
   const m = $('#main'); m.style.padding = V.n === 'chat' ? '0' : ''; m.style.display = V.n === 'chat' ? 'flex' : ''; m.style.flexDirection = 'column';
   if (V.n === 'home') {
     const list = S.chars.filter(c => !q || (c.name + (c.detail || '')).includes(q));
@@ -150,7 +142,7 @@ function render() {
     m.innerHTML = `<h3>友達</h3><p class="note">準備中です。</p>`;
   } else if (V.n === 'me') {
     m.innerHTML = `<h3>あなたの名前</h3><input id="s_name" value="${esc(S.userName)}">
-    <h3>AI API の URL（Colab / Cloudflare Workers など）</h3><input id="s_api" placeholder="https://xxxx.workers.dev" value="${esc(S.apiUrl)}">
+    <h3>AI API の URL（Colab / Cloudflare Workers など）</h3><input id="s_api" placeholder="https://xxxx.trycloudflare.com" value="${esc(S.apiUrl)}">
     <p class="note">空のままだとデモ返信になります。送信先は「URL + /chat」です。</p>
     <button class="btn" data-a="savesettings">保存</button>
     <h3>world_pack</h3><div class="row"><button class="btn g" data-a="impwp">world_packをインポート</button></div>
@@ -191,7 +183,7 @@ document.addEventListener('click', e => {
   if (t.dataset.chat) { V = { n:'chat', id:t.dataset.chat }; d.classList.remove('open'); render(); return; }
   const a = t.dataset.a; if (!a) return;
   if (a !== 'sheet') document.querySelector('.sheet')?.remove();
-  if (a === 'drawer') { d.classList.toggle('open'); top(); }
+  if (a === 'drawer') { d.classList.toggle('open'); renderTop(); }
   else if (a === 'reload') { render(); toast('更新しました'); }
   else if (a === 'bell') toast('通知はありません');
   else if (a === 'filter') toast('フィルターは準備中です');
